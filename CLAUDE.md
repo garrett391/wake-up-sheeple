@@ -12,7 +12,7 @@ These notes are for picking development back up in a new session. README.md has 
 
 1. Edit `src/page.html` or `src/js/*.js`.
 2. `python3 build.py`. It writes `index.html` (Pages), `wake-up-sheeple.html` (artifact source) and `test/index.html` (tests).
-3. Run the tests that touch what you changed (below). The only expected console error is a blocked Google Fonts request in sandboxes without internet.
+3. Run the tests that touch what you changed (below). Expect no console errors: the fonts are embedded, so nothing is fetched.
 4. Commit `src/` and `index.html` together, so Pages and the source never drift apart.
 5. Republish the claude.ai artifact from `wake-up-sheeple.html` to the same URL, and update the design doc if the design changed.
 
@@ -21,10 +21,15 @@ These notes are for picking development back up in a new session. README.md has 
 - `build.py` concatenates `src/js/*.js` in filename order into one `'use strict'` IIFE and inlines it into `src/page.html`. Every file shares one scope, so later files extend earlier tables: `03b-regions.js` edits `SHEEP_DEFS` and `WOLF_DEFS`, `03c-church.js` adds the chapel, and `03d-ch2.js` adds Chapter 2.
 - File prefixes: 01 core and palette, 02 audio (`SFX` dictionary in `02-audio.js`, synthesized bleats in `02a`), 03 world data, 04 and 05 drawing, 06 render pass, 07 state and per-frame logic (`newGame`, detection), 08 story (phases, objectives, dialogs; `08e-sugar.js` is Granny's sugar licks, `08f-studio.js` is the Bleat), 09 DOM and UI (HUD, endings, achievements), 10 boot and the debug API.
 - Everything is drawn with Canvas 2D. There are no image or audio assets.
+- Fonts are embedded: `build.py` replaces the `<!--FONTS-->` marker in `page.html` with `@font-face` rules whose first source is the base64 file in `src/fonts/` (Latin subset; licenses beside them) and whose second is the Google Fonts URL, in case a host refuses `data:` fonts. The Pages copy also gets the favicon (`src/icon.svg`), theme color and link-preview tags (`press/og.jpg`) in `PAGES_HEAD`.
 - Palettes: `PAL_SRC[key] = [candy, truth, real]`. The render pass sets `RT` (truth blend) and `RR` (real blend), and `P(key)` returns the blended color. `G.view` is 0 with the glasses off and 1 with them on; a wipe animates between them. In Chapters 2 and 3 the glasses-off view is "real", not candy (`offMode()`).
 - World regions are separate rectangles in one big map, joined by portals: ranch (0..1500 × 0..1300), acres = Sunny Acres (1880..3120 × 0..1000), field = North/South Pasture (1880..2920 × 1040..1780), church (160..1340 × 1600..2320), farm = Farmhouse interior (1700..3100 × 2100..2900), studio = the Bleat's set (160..1240 × 2420..2990), hill = the Big House's yard (0..1500 × 3060..3940), house = the Big House inside (1700..3000 × 3060..3940). `regionOf(x, y)` checks them.
 - Phases: meadow → glasses → reveal → fleecing → herd → bigbaa → stampede, then an ending screen. Endings: win, counted (Ch1 bad), hogwash (Ch2 win), retired (Ch2 bad), nobody (Ch3 true), shepherd (Ch3 dark: you take the hat), farmhand (Ch3 bad). `POSTCREDITS` in `09-ui.js` adds an "After the credits" line to win, hogwash, nobody and shepherd.
 - Dialogs are node objects: `openDialog({ who, text, choices: [{ label, tag, run, leave }] })`. A `run` returns the next node or null. `G.afterDialog` runs once the dialog closes. Key sheep lines live in `LINES` (Ch1), `LINES2` (Ch2) and `LINES3` (Ch3).
+- Reading the screen:
+  - You: a quiet ring at your feet (`drawFeetRing`, a red pulse when something sees you), a "You" bubble for the first 6 s of a chapter (`drawYouMarker`), and a see-through copy of you drawn on top when a sign or building covers you (end of the draw-list loop in `renderWorld`).
+  - Who to talk to: during fleecing, `persuadable(s)` marks the sheep you can still win over, and `drawPersuadeBadge` puts a "?" over them until you've asked them what's wrong (`s.asked`, set by Listen), then the kind of proof they need (a window in Ch3).
+- Losing: a bad ending's end screen leads with Keep going (`continueRun()`): Credibility back to 3, everything found and everyone woken kept, you back at the ranch with your followers. Start over restarts the chapter. The pause menu's Restart chapter asks twice (`armRestart`). The end screen lists stats, then buttons, then achievements.
 - Saved progress is in localStorage key `wake-up-sheeple`: `ch2` (unlocked), `best`, `best2` and `best3` (best times), and `ach` (achievement ids). Every read and write is wrapped in try/catch.
 
 ## Chapters
@@ -40,7 +45,7 @@ A week after the pigs ran. `setupCh3()` wakes everyone, makes every Ch1 wolf `li
 
 The hill region is reached by the `hillRoad` portal on the road outside the main gate. In Chapter 3 the gate solid is off (`.ch = [1, 2]`) and `drawGatePosts` draws it open; the east hole only leads into the rocky patch, which is closed on every side. `ch3.py` walks out through the gate on foot, so a closed gate fails the test. Watchers there: four scarecrows (type `scarecrow`, ordinary cone: glasses), the searchlight (type `flood`, sense `beam`, `spin`, it locks on like Nurse Howl), and two hounds, Duke and Duchess (type `hound`, sniff). Hedges (`HEDGES3`) block the light and the cones; the ones by the house shield the windows from the searchlight.
 
-Seeing is believing: friends won't take proof. Each of Barbara, Doug, Nana and Ewenice owns one window (`LINES3[id].win`, `WINDOWS3`). "Come up the hill with me" makes them follow (`tagAlong`); at their window, "Show X this window" (`ch3Interact` kind `window`) convinces them (`convince3`), and they walk home. Alone, glasses on, you can peek through any window (`showDoc`), which fills a proof pip; glasses off it's lace curtains. All four unlocks Window Shopping. Kevin counts for -1 Credibility as usual. Yelling "FARMER!" costs Credibility (The Sheep Who Cried Farmer).
+Seeing is believing: friends won't take proof. Each of Barbara, Doug, Nana and Ewenice owns one window (`LINES3[id].win`, `WINDOWS3`). "Come up the hill with me" makes them follow (`tagAlong`); at their window, "Show X this window" (`ch3Interact` kind `window`) convinces them (`convince3`), and they walk home. Alone, glasses on, you can peek through any window (`showDoc`), which fills a proof pip; glasses off it's lace curtains. All four unlocks Window Shopping. The HUD's proof label reads Windows in Ch3. Kevin counts for -1 Credibility as usual. Yelling "FARMER!" costs Credibility (The Sheep Who Cried Farmer).
 
 Caught on the hill or in the house: `caught3()`, a hound carries you down to the bottom of the hill road (during the march, out to the yard), followers come too, -1 Credibility. At 0 the ending is Farmhand.
 
@@ -85,10 +90,11 @@ Run `python3 build.py` first. Each script prints its checks and any console erro
 - `chapters.py`: the Chapters screen: what is open and locked, Play continuing 1 → 2 → 3 → 1, no spoilers, Esc and Back, starting a chapter, the end screen's next-chapter button, and phone width.
 - `sugar.py`: Granny's sugar licks: drop, kick, eaten and re-woken, the second lick, Sugar-Free, the finale clearing a lick, none in Chapter 2, and the Kick button on a phone.
 - `studio.py`: the Bleat: door in and out, the ON AIR cycle, cameras catch movement but not stillness and never on the break, Bellwether whispers on air, cue cards, Woke +1, his hint clearing, Ringleader, the walkout, the finale fetching him, Chapter 2, and a phone screenshot.
+- `press.py`: regenerates `press/` (link preview, cover, eight screenshots). It sets `G.titleClean` to hide the title's buttons and peek hint.
 - `feel.py`: grazing hides you, keyboard talk and choices, pause, Main menu from pause, retry. `sizes.py`: title and How to play screenshots at several screen sizes. `bench.py`: frame times.
 - `audio_check.py`, `bleat_render.js`, `bleat_analyze.py`: offline renders of the synthesized sounds.
 
-Debug API with `?debug`: `window.__wus` exposes `state, tp, skipReveal, give, talk, choose, choices, beat, catchMe, setCred, bench, portal, interact, use, region, wolf, sheep, wear, ch2, convince, crow, retireMe, protest, chew, pig, talkDog, setZoom, church, setChurch, face, studio, setStudio, lick, dropLick, kick, ch3, follow, see, march, farmer, door`.
+Debug API with `?debug`: `window.__wus` exposes `state, tp, skipReveal, give, talk, choose, choices, beat, catchMe, setCred, bench, portal, interact, use, region, wolf, sheep, wear, ch2, convince, crow, retireMe, protest, chew, pig, talkDog, setZoom, church, setChurch, face, studio, setStudio, lick, dropLick, kick, ch3, follow, see, march, farmer, door, end` (`end(kind)` jumps to an ending screen).
 
 Timing note: in headless runs, canvas work is flushed lazily, so per-call timings in `bench.py` can look slower than real frames. Use requestAnimationFrame frame deltas instead; the real median is about 16.7 ms in both chapters.
 

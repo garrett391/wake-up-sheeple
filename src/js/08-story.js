@@ -32,7 +32,7 @@ function updateFleeceObjective() {
   }
   if (lickObjective()) return;
   const need = Math.max(0, WOKE_GOAL - G.woke);
-  const main = G.proof.size === 0 ? 'Find proof. It only shows up while you wear the glasses.' : 'Wake ' + need + ' more sheep. Each one needs the right proof.';
+  const main = G.proof.size === 0 ? 'Find proof. It only shows up while you wear the glasses.' : 'Wake ' + need + (G.woke ? ' more' : '') + ' sheep. Each one needs the right proof.';
   setObjective(main, G.hint || 'Ask sheep questions to find out what they care about.');
 }
 
@@ -222,7 +222,7 @@ function keyNode(s, txt) {
     return { who: s, text: sugar.remind, choices: [{ label: 'Welcome back to the Black Sheep Society' }] };
   } });
   ch.push({ label: 'Ask a question', run: () => ({ who: 'player', name: 'You', text: L.ask, choices: [{ label: 'Listen', run: () => {
-    G.hint = L.hint; G.hintFor = s.id; updateFleeceObjective();
+    G.hint = L.hint; G.hintFor = s.id; s.asked = true; updateFleeceObjective();
     return { who: s, text: L.reply, choices: [{ label: 'Go on', run: () => keyNode(s, L.prompt) }] };
   } }] }) });
   if (G.proof.size) ch.push({ label: 'Show proof', tag: G.proof.size + ' of ' + PROOF_COUNT + ' found', run: () => proofNode(s) });

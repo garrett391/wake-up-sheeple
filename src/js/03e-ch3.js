@@ -28,7 +28,7 @@ for (const [x, y] of SCARECROWS) chOnly(solid(x - 4, y - 6, x + 4, y, 'prop'), C
 // Each friend believes one window, and only with their own eyes.
 const WINDOWS3 = [
   { id: 'kitchen', x: 545, friend: 'barbara', name: 'the kitchen window', title: 'Through the kitchen window',
-    lines: [['Year 1', 'Clover Crunch (the wolves)'], ['Year 7', 'New Clover Crunch (the pigs)'], ['Year 9', "Farmer's Own Clover Crunch"], ['Recipe', 'Unchanged']],
+    lines: [['Six years', 'Clover Crunch (the wolves)'], ['Last week', 'New Clover Crunch (the pigs)'], ['This week', "Farmer's Own Clover Crunch"], ['Recipe', 'Unchanged']],
     note: 'Three boxes on the counter. Same sawdust in all of them.' },
   { id: 'radio', x: 640, friend: 'doug', name: 'the radio room window', title: 'Through the radio room window',
     lines: [['Tape 1', 'NORTH IS RIGHT'], ['Tape 2', 'SOUTH IS RIGHT'], ['Tape 3', 'THE PIGS ARE JUST PIGS'], ['Tape 4', 'A MESSAGE FROM THE FARMER']],
@@ -88,7 +88,7 @@ const LINES3 = {
     hint: 'Hint: Barbara will believe it when she sees it. Take her up the hill to the kitchen window.',
     told: "I'll believe it when I see it, hon. And I don't see it.",
     follow: "Up the hill? To the Farmer's? Well, I'd love to thank him for the cereal. Lead the way, hon.",
-    yes: "Clover Crunch. New Clover Crunch. Farmer's Own. Same sawdust, hon. Different box. EVERY TIME. He's been feeding us the same fence for nine years!",
+    yes: "Clover Crunch. New Clover Crunch. Farmer's Own. Same sawdust, hon. Different box. EVERY TIME. He's been feeding us the same fence for six years!",
     farmer: 'Farmer? Hon, he sent me a NOTE. Handwritten. Well, typed. Lovely font.',
     done: 'I have thrown out all three boxes, hon. I am eating GRASS now. Real grass. It tastes like grass!',
   },
@@ -101,7 +101,7 @@ const LINES3 = {
     hint: "Hint: Doug only trusts what he hears. Take him up the hill to the radio room window.",
     told: "Tapes? Sure, buddy. And I bet he does the voices, too. I'll believe it when I see it.",
     follow: "You want to see where the Farmer broadcasts? ...Fine. But if he's in there, I'm asking for an autograph.",
-    yes: "NORTH IS RIGHT. SOUTH IS RIGHT. THE PIGS ARE JUST PIGS. One microphone! I've been agreeing with a TAPE RECORDER for nine years!",
+    yes: "NORTH IS RIGHT. SOUTH IS RIGHT. THE PIGS ARE JUST PIGS. One microphone! I've been agreeing with a TAPE RECORDER my whole life!",
     farmer: "The FARMER? He's the only sane voice on this farm. Says so himself. Every day at noon.",
     done: "I smashed my radio. Now I talk to actual sheep. They disagree with me. It's GREAT.",
   },

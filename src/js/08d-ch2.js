@@ -76,7 +76,7 @@ function ch2Objective() {
   if (reg === 'field') { setObjective(has('paystub') ? "You have Wolfgang's paystub." : "Find Wolfgang's paystub at Rem HQ.", 'Two doors. One field. Still.'); return; }
   if (reg === 'church') { setObjective(has('sermon') ? 'You have the sermon draft.' : "Find the sermon draft in the pastor's study.", 'Hold ' + key + ' to bow your head during prayer.'); return; }
   const need = Math.max(0, WOKE_GOAL - G.woke);
-  setObjective('Convince ' + need + ' more ' + (need === 1 ? 'friend' : 'friends') + ' about the pigs. Each one needs TWO pieces of proof.', G.hint || 'Ask your friends questions. They think pigs are just pigs.');
+  setObjective('Convince ' + need + (G.woke ? ' more ' : ' ') + (need === 1 ? 'friend' : 'friends') + ' about the pigs. Each one needs TWO pieces of proof.', G.hint || 'Ask your friends questions. They think pigs are just pigs.');
 }
 
 /* talking, chapter 2 */
@@ -95,7 +95,7 @@ function ch2Node(s, txt) {
   if (s.deep) return { who: s, text: L.done };
   const ch = [];
   ch.push({ label: 'Ask a question', run: () => ({ who: 'player', name: 'You', text: L.ask, choices: [{ label: 'Listen', run: () => {
-    G.hint = L.hint; updateFleeceObjective();
+    G.hint = L.hint; G.hintFor = s.id; s.asked = true; updateFleeceObjective();
     return { who: s, text: L.reply, choices: [{ label: 'Go on', run: () => ch2Node(s, L.prompt) }] };
   } }] }) });
   if (G.proof.size) ch.push({ label: 'Show proof', tag: s.shown.size ? '1 of 2 shown. Needs one more' : 'Needs two pieces', run: () => ch2ProofNode(s) });
@@ -110,7 +110,7 @@ function ch2ProofNode(s) {
     if (L.needs.indexOf(p.id) >= 0) {
       s.shown.add(p.id);
       if (L.needs.every((id) => s.shown.has(id))) { G.afterDialog = () => convince(s); return { who: s, text: L.yes, choices: [{ label: 'Welcome to the Pig Watch' }] }; }
-      G.hint = L.hint2[p.id]; updateFleeceObjective();
+      G.hint = L.hint2[p.id]; G.hintFor = s.id; s.asked = true; updateFleeceObjective();
       return { who: s, text: L.half[p.id], choices: [{ label: "Hold on. There's more.", run: () => ch2Node(s, L.prompt) }] };
     }
     G.afterDialog = () => { s.sulk = 20; say(s, 'Hogwash.', 1.6); };
@@ -132,6 +132,7 @@ function kevin2Node(s) {
 function convince(s) {
   if (s.deep) return;
   s.deep = true; s.wakeFx = 1.4; s.hopT = 1;
+  if (G.hintFor === s.id) { G.hint = ''; G.hintFor = null; }
   Snd.play('wake');
   for (let i = 0; i < 14; i++) spawn({ type: 'star', x: s.x, y: s.y - 30, vx: rand(-120, 120), vy: rand(-160, -40), g: 260, life: 0.8, size: rand(3, 6) });
   G.woke++; G.wokePersonal++; syncHUD();

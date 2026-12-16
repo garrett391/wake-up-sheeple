@@ -1,8 +1,7 @@
 <title>Wake Up Sheeple</title>
+<meta name="claude:search" content="Wake Up Sheeple is a browser stealth comedy game in three chapters. You play a sheep who finds a pair of glasses that show the kindly shepherds are wolves, then sneak past watchers, collect proof, talk other sheep awake and lead a stampede. A candy-bright cartoon ranch turns gray and sinister through the glasses, with keyboard or touch controls.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Special+Elite&family=Titan+One&display=swap">
+<!--FONTS-->
 <style>
 /* Layout: one full-bleed playfield. The HUD sits in the corners: a cereal-box sticker with the glasses off,
    a typed dossier tab with them on, a plain field card once the fence is down.
@@ -179,16 +178,21 @@ button{font:inherit;color:inherit}
 .title-actions{display:flex;flex-wrap:wrap;gap:12px}
 #btn-play{flex-direction:column;gap:3px;line-height:1}
 #btn-play small{font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+#btn-continue{flex-direction:column;gap:4px;line-height:1}
+#btn-continue small{font-size:12px;font-weight:500;opacity:.85}
 .ch2-btn{background:#F4A9B8;color:var(--grape)}
 #app.truth .ch2-btn,#app.real .ch2-btn{background:var(--ui-hi);color:var(--ui-fg)}
 .title-foot{margin:0;padding:6px 12px;font:600 14px/1.35 var(--f-body);color:var(--grape);background:var(--milk);border:2px solid var(--grape);border-radius:12px}
-.how,.menu,.end{width:min(560px,100%);padding:22px 22px 20px;display:flex;flex-direction:column;gap:14px}
+.how,.menu{width:min(560px,100%);padding:22px 22px 20px;display:flex;flex-direction:column;gap:14px}
+.end{width:min(640px,100%);padding:22px 22px 20px;display:flex;flex-direction:column;gap:14px}
 .how h2,.menu h2,.end h2{margin:0;font:400 clamp(30px,6vw,46px)/1 var(--ui-head);text-transform:uppercase;text-wrap:balance}
 .how p,.end p{margin:0;font:500 17px/1.5 var(--ui-font);max-width:60ch}
 #app.truth .end p{font-weight:400}
 .controls{list-style:none;margin:0;padding:0;display:grid;gap:7px;font:500 16px/1.35 var(--ui-font)}
 .controls li{display:flex;justify-content:space-between;gap:16px;border-bottom:2px dotted var(--ui-line);padding-bottom:6px}
 .controls li b{font-weight:var(--ui-w)}
+/* wide screens: a wider card with the controls in two columns, so How to play fits a laptop screen without scrolling */
+@media (min-width:760px){#scr-how .how{width:min(760px,100%)}#scr-how .controls{grid-template-columns:1fr 1fr;column-gap:28px}}
 .tips{margin:0;padding-left:20px;display:grid;gap:6px;font:500 15px/1.45 var(--ui-font)}
 .menu-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
 .stats-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
@@ -217,7 +221,8 @@ button{font:inherit;color:inherit}
 .end-post.show{opacity:1;transform:none}
 .end-post b{font-style:normal;letter-spacing:.08em;text-transform:uppercase;font-size:11px;color:var(--ui-accent);margin-right:6px}
 @media (prefers-reduced-motion:reduce){.end-post{transition:none}}
-.ach-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;font:500 15px/1.35 var(--ui-font)}
+.ach-box{border-top:2px dotted var(--ui-line);padding-top:12px}
+.ach-list{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 16px;font:500 15px/1.35 var(--ui-font)}
 .ach-list li{display:flex;gap:10px;align-items:baseline}
 .ach-list .mark{flex:none;width:1.2em;text-align:center;color:var(--ui-accent)}
 .ach-list li.locked{color:var(--ui-muted)}
@@ -280,7 +285,7 @@ button{font:inherit;color:inherit}
         <div class="stats card">
           <div class="stat"><span class="eyebrow"><span class="long">Credibility</span><span class="short">Cred</span></span><span class="pips" id="pip-cred" role="img"></span></div>
           <div class="stat"><span class="eyebrow"><span class="long" id="woke-long">Woke-O-Meter</span><span class="short" id="woke-short">Woke</span></span><span class="pips" id="pip-woke" role="img"></span></div>
-          <div class="stat"><span class="eyebrow">Proof</span><span class="pips" id="pip-proof" role="img"></span></div>
+          <div class="stat"><span class="eyebrow" id="proof-label">Proof</span><span class="pips" id="pip-proof" role="img"></span></div>
         </div>
         <div class="hud-buttons">
           <button type="button" class="icon-btn card" id="btn-sound" aria-label="Mute sound"></button>
@@ -358,9 +363,9 @@ button{font:inherit;color:inherit}
       <ul class="controls" id="how-controls"></ul>
       <ul class="tips">
         <li>Wolves only notice a sheep wearing glasses. When a red cone sweeps your way, graze with your head down or take the glasses off. The pastor is different: during prayer, he notices anyone whose head isn't bowed.</li>
-        <li>Proof only shows up while you wear the glasses. Ask each sheep what's bothering them, then show them the proof that fits. The wrong proof makes them sulk.</li>
+        <li>Proof only shows up while you wear the glasses. A <b>?</b> over a sheep means you can wake them: ask what's bothering them, then show them the proof that fits. The wrong proof makes them sulk.</li>
         <li>There's more out there than the pasture you can see. Try the barn doors, visit the chapel, and ask Kevin about Sunny Acres.</li>
-        <li>Getting caught or crying wolf costs Credibility. Lose all 3 and nobody believes you.</li>
+        <li>Getting caught or crying wolf costs Credibility. Lose all 3 and nobody believes you, but you can keep going with everything you've found.</li>
         <li>Finish Chapter 1 to unlock Chapter 2. Pick any chapter you've unlocked from Chapters on the title screen.</li>
       </ul>
       <div class="menu-actions"><button type="button" class="btn btn-big" id="btn-how-play">Play</button><button type="button" class="btn quiet" id="btn-how-back">Back</button></div>
@@ -379,7 +384,7 @@ button{font:inherit;color:inherit}
     <div class="card menu">
       <h2 id="pause-title">Paused</h2>
       <ul class="controls" id="pause-controls"></ul>
-      <div class="menu-actions"><button type="button" class="btn btn-big" id="btn-resume">Resume</button><button type="button" class="btn quiet" id="btn-pause-menu">Main menu</button></div>
+      <div class="menu-actions"><button type="button" class="btn btn-big" id="btn-resume">Resume</button><button type="button" class="btn quiet" id="btn-pause-restart">Restart chapter</button><button type="button" class="btn quiet" id="btn-pause-menu">Main menu</button></div>
     </div>
   </section>
 
@@ -390,11 +395,11 @@ button{font:inherit;color:inherit}
       <p id="end-text"></p>
       <p id="end-post" class="end-post" hidden></p>
       <dl class="stats-list" id="end-stats"></dl>
-      <div>
+      <div class="menu-actions"><button type="button" class="btn btn-big ch2-btn" id="btn-end-next" hidden>Next chapter</button><button type="button" class="btn btn-big" id="btn-continue" hidden><span>Keep going</span><small>Keep your progress. Credibility back to 3.</small></button><button type="button" class="btn btn-big" id="btn-again">Play again</button><button type="button" class="btn quiet" id="btn-menu">Title screen</button></div>
+      <div class="ach-box">
         <span class="eyebrow" id="ach-head">Achievements</span>
         <ul class="ach-list" id="end-ach"></ul>
       </div>
-      <div class="menu-actions"><button type="button" class="btn btn-big ch2-btn" id="btn-end-next" hidden>Next chapter</button><button type="button" class="btn btn-big" id="btn-again">Play again</button><button type="button" class="btn quiet" id="btn-menu">Title screen</button></div>
     </div>
   </section>
 </div>

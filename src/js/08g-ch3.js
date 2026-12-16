@@ -75,7 +75,7 @@ function ch3Objective() {
   }
   if (reg === 'church') { setObjective('The pastor is napping mid-sermon.', 'Nobody in here needs waking today.'); return; }
   const need = Math.max(0, WOKE_GOAL - G.woke);
-  setObjective('Bring ' + need + ' more ' + (need === 1 ? 'friend' : 'friends') + ' up the hill to see for themselves.', G.hint || (G.flags.visitedHill ? 'Ask your friends about the Farmer. Nobody has ever seen him.' : 'Ask your friends about the Farmer. The hill road starts outside the main gate, which stands open now.'));
+  setObjective('Bring ' + need + (G.woke ? ' more ' : ' ') + (need === 1 ? 'friend' : 'friends') + ' up the hill to see for themselves.', G.hint || (G.flags.visitedHill ? 'Ask your friends about the Farmer. Nobody has ever seen him.' : 'Ask your friends about the Farmer. The hill road starts outside the main gate, which stands open now.'));
 }
 
 /* talking, chapter 3 */
@@ -93,11 +93,11 @@ function ch3Node(s, txt) {
   if (s.deep) return { who: s, text: L.done };
   const ch = [];
   ch.push({ label: 'Ask a question', run: () => ({ who: 'player', name: 'You', text: L.ask, choices: [{ label: 'Listen', run: () => {
-    G.hint = L.hint; G.hintFor = s.id; updateFleeceObjective();
+    G.hint = L.hint; G.hintFor = s.id; s.asked = true; updateFleeceObjective();
     return { who: s, text: L.reply, choices: [{ label: 'Go on', run: () => ch3Node(s, L.prompt) }] };
   } }] }) });
   if (G.proof.has(L.win)) ch.push({ label: 'Tell ' + L.pron + ' what you saw', tag: 'Through ' + wd.name, run: () => {
-    G.hint = L.hint; G.hintFor = s.id; updateFleeceObjective();
+    G.hint = L.hint; G.hintFor = s.id; s.asked = true; updateFleeceObjective();
     return { who: s, text: L.told, choices: [{ label: 'Go on', run: () => ch3Node(s, L.prompt) }] };
   } });
   if (s.follow) ch.push({ label: 'Wait here', tag: 'Stops following you', run: () => { G.afterDialog = () => stopTagging(s); return { who: s, text: "I'll be right here. Don't be long.", choices: [{ label: 'Okay' }] }; } });

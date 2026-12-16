@@ -77,10 +77,57 @@ function drawCone(x, y, dir, range, half, alert) {
   ctx.strokeStyle = 'rgba(232,88,70,' + (0.45 + alert * 0.5).toFixed(3) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
 }
 function drawFeetRing() {
-  if (!isTruthPass() || G.phase !== 'fleecing' || !G.seenBy) return;
-  const p = G.player, k = 0.5 + 0.5 * Math.sin(G.clock * 14);
-  ctx.strokeStyle = 'rgba(232,70,55,' + (0.55 + 0.4 * k).toFixed(2) + ')'; ctx.lineWidth = 3;
-  ell(p.x, p.y + 1, 24 + k * 3, 8 + k); ctx.stroke();
+  const p = G.player;
+  if (isTruthPass() && G.phase === 'fleecing' && G.seenBy) {
+    const k = 0.5 + 0.5 * Math.sin(G.clock * 14);
+    ctx.strokeStyle = 'rgba(232,70,55,' + (0.55 + 0.4 * k).toFixed(2) + ')'; ctx.lineWidth = 3;
+    ell(p.x, p.y + 1, 24 + k * 3, 8 + k); ctx.stroke();
+    return;
+  }
+  // a quiet ring at your feet, so you can find yourself in a crowd of identical sheep
+  if (G.mode !== 'play' || G.phase === 'stampede' || G.flags.porch) return;
+  ctx.strokeStyle = isTruthPass() ? 'rgba(242,238,223,0.5)' : RR > 0.5 ? 'rgba(255,255,255,0.62)' : 'rgba(255,95,162,0.55)';
+  ctx.lineWidth = 2.2; ell(p.x, p.y + 1, 22, 7.5); ctx.stroke();
+}
+// "You" over your head for the first few seconds of a run
+function drawYouMarker() {
+  const p = G.player, t = G.time;
+  if (G.mode !== 'play' || G.modal || t > 6 || p.bubble || G.interact) return;
+  const a = clamp(Math.min(t * 3, (6 - t) * 1.5), 0, 1);
+  if (a <= 0) return;
+  const y = p.y - 64 - (RM ? 0 : Math.abs(Math.sin(G.clock * 3.2)) * 5);
+  ctx.save(); ctx.globalAlpha = a;
+  const tr = isTruthPass(), ink = P('bubbleInk');
+  ctx.fillStyle = P('bubble'); ctx.strokeStyle = ink; ctx.lineWidth = tr ? 1.4 : 2;
+  rrect(p.x - 21, y - 22, 42, 20, tr ? 2 : 9); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p.x - 5, y - 3); ctx.lineTo(p.x, y + 4); ctx.lineTo(p.x + 5, y - 3); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(p.x - 5, y - 2); ctx.lineTo(p.x, y + 4); ctx.lineTo(p.x + 5, y - 2); ctx.stroke();
+  text('You', p.x, y - 11.5, 13, tr ? F_TRUTH : F_BODY, ink, 0, 'center', tr ? '' : '800');
+  ctx.restore();
+}
+// a badge over each sheep you can still win over: "?" until you have asked what's bothering them,
+// then a page, because now they are waiting for the right proof
+function persuadable(s) {
+  if (G.mode !== 'play' || G.phase !== 'fleecing' || s.run || s.lure) return false;
+  if (G.ch === 1) return s.kind === 'key' && s.state === 'asleep';
+  const L = G.ch === 2 ? LINES2 : LINES3;
+  return !!L[s.id] && !s.deep && !s.follow;
+}
+function drawPersuadeBadge(s) {
+  const tr = isTruthPass(), sc = s.scale || 1, ink = P('bubbleInk');
+  const x = s.x + 3 * (s.facing || 1), y = s.y - 70 * sc + (RM ? 0 : Math.sin(G.clock * 2.6 + s.x * 0.05) * 2);
+  ctx.fillStyle = P('bubble'); ctx.strokeStyle = ink; ctx.lineWidth = tr ? 1.4 : 2;
+  circ(x, y, 10); ctx.fill(); ctx.stroke();
+  circ(x - 6, y + 13, 2.6); ctx.fill(); ctx.stroke();
+  if (s.asked && G.ch === 3) { // they need to see it for themselves: a little window
+    ctx.fillStyle = tr ? '#E8D9A0' : '#FFE14D'; ctx.fillRect(x - 5, y - 5.5, 10, 11); ctx.lineWidth = 1.3; ctx.strokeRect(x - 5, y - 5.5, 10, 11);
+    ctx.beginPath(); ctx.moveTo(x, y - 5.5); ctx.lineTo(x, y + 5.5); ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.stroke();
+  } else if (s.asked) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.1);
+    ctx.fillStyle = tr ? '#F2EEDF' : '#FFFFFF'; ctx.fillRect(-4.5, -6, 9, 12); ctx.lineWidth = 1.1; ctx.strokeRect(-4.5, -6, 9, 12);
+    ctx.fillStyle = ink; for (let i = 0; i < 3; i++) ctx.fillRect(-2.8, -3.4 + i * 3, 5.6 - (i % 2) * 2, 1);
+    ctx.restore();
+  } else text('?', x, y + 1, 15, tr ? F_TRUTH : F_CANDY, tr ? '#B3261E' : '#FF3D8B');
 }
 function drawProofs() {
   if (!isTruthPass()) return;
@@ -186,6 +233,8 @@ function drawFX() {
     if (G.hiddenFrom && (isTruthPass() || G.prayHidden || G.camHidden || G.ch >= 2) && !p.bubble) bubbleAt(p.x, p.y - 52, G.prayHidden ? 'Head bowed' : G.camHidden ? 'Holding still' : 'Hidden');
   }
   for (const s of G.sheep) if (s.sulk > 0 && inVB(s.x, s.y) && !s.bubble) drawSulk(s.x + 24 * (s.facing || 1), s.y - 44 * (s.scale || 1));
+  for (const s of G.sheep) if (!s.bubble && !(s.sulk > 0) && inVB(s.x, s.y) && !(G.interact && G.interact.ref === s) && persuadable(s)) drawPersuadeBadge(s);
+  drawYouMarker();
   if (G.mode === 'play' && G.interact && !G.modal && !G.fade) {
     const it = G.interact;
     bubbleAt(it.x, it.y + (RM ? 0 : Math.sin(G.clock * 4) * 2), (touchMode ? '' : 'E · ') + it.label);
@@ -257,7 +306,16 @@ function renderWorld(t) {
   for (const w of G.wolves) if (w.active && inVB(w.x, w.y)) DL.push({ y: w.y, w });
   DL.push({ y: G.player.y, pl: true });
   DL.sort((a, b) => a.y - b.y);
-  for (const d of DL) { if (d.draw) d.draw(); else if (d.s) drawSheep(d.s, false); else if (d.w) drawWolf(d.w); else drawSheep(G.player, true); }
+  let pi = -1;
+  for (let i = 0; i < DL.length; i++) { const d = DL[i]; if (d.draw) d.draw(); else if (d.s) drawSheep(d.s, false); else if (d.w) drawWolf(d.w); else { drawSheep(G.player, true); pi = i; } }
+  // behind a sign or a building, you still show through as a faint silhouette
+  if (pi >= 0 && G.mode === 'play') {
+    const p = G.player, x0 = p.x - 20, x1 = p.x + 20, y0 = p.y - 52, y1 = p.y;
+    for (let i = pi + 1; i < DL.length; i++) {
+      const d = DL[i];
+      if (d.draw && d.x1 > x0 && d.x0 < x1 && d.y1 > y0 && d.y0 < y1) { ctx.save(); ctx.globalAlpha = 0.45; drawSheep(p, true); ctx.restore(); break; }
+    }
+  }
   drawProofs();
   drawFX();
   setScreenT();
@@ -313,6 +371,7 @@ function renderTitle() {
   ctx.lineWidth = Math.max(2, r * 0.05); ctx.strokeStyle = 'rgba(255,255,255,0.7)';
   ctx.beginPath(); ctx.arc(lx, y, r * 0.8, Math.PI * 1.12, Math.PI * 1.42); ctx.stroke();
   ctx.beginPath(); ctx.arc(rx, y, r * 0.8, Math.PI * 1.12, Math.PI * 1.42); ctx.stroke();
+  if (G.titleClean) return; // press shots (debug): key art without the hint
   const label = touchMode ? 'Drag to peek' : 'Move the glasses to peek';
   ctx.font = fontStr(15, F_BODY, '700');
   const tw = ctx.measureText(label).width + 22;

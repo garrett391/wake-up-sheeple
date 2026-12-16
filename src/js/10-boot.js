@@ -260,6 +260,7 @@ if (DEBUG) {
     lick() { const L = G.lick; return L ? { x: Math.round(L.x), y: Math.round(L.y), tx: Math.round(L.tx), ty: Math.round(L.ty), sheep: L.sheep.id, prog: +lickProgress().toFixed(2), due: G.lickDue } : { due: G.lickDue, cd: +G.lickCd.toFixed(2), kicked: G.licksKicked }; },
     dropLick(id) { return dropLick(id); },
     kick() { kickLick(); },
+    end(kind) { endGame(kind || 'win'); },
   };
 }
 try { if (window.claude && window.claude.hot && typeof window.claude.hot.snapshot === 'function') window.claude.hot.snapshot(() => makeSnapshot()); } catch (e) { /* the viewer may not offer live updates */ }

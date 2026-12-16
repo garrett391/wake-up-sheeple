@@ -1,10 +1,12 @@
-"""Targeted checks: render cost, grazing hides you, keyboard talk and choices, pause, retry flow."""
+"""Targeted checks: render cost, grazing hides you, keyboard talk and choices, pause, retry flow,
+Keep going after a bad ending, and Restart chapter (asks twice)."""
 import pathlib
+import sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = (ROOT / "test/index.html").as_uri() + "?debug=1"
-errors = []
+errors, fails = [], []
 with sync_playwright() as p:
     b = p.chromium.launch()
     page = b.new_page(viewport={"width": 1280, "height": 800})
@@ -68,6 +70,27 @@ with sync_playwright() as p:
     page.click("#btn-again"); page.wait_for_timeout(500)
     s = page.evaluate("__wus.state()"); print("retry:", s["phase"], s["px"], s["py"], page.inner_text("#obj-text"))
     page.screenshot(path=str(ROOT / "shots/feel-retry.png"))
+    # Keep going after a bad ending: what you found stays, Credibility refills
+    page.evaluate("__wus.skipReveal(); __wus.give('checks')"); page.wait_for_timeout(300)
+    page.evaluate("__wus.setCred(1); __wus.catchMe('doc')"); page.wait_for_timeout(300)
+    page.evaluate("__wus.choose(0)"); page.wait_for_timeout(150); page.evaluate("__wus.choose(0)"); page.wait_for_timeout(700)
+    shown = page.is_visible("#btn-continue") and page.evaluate("__wus.state().mode") == "ending"
+    page.click("#btn-continue"); page.wait_for_timeout(500)
+    kept = page.evaluate("[__wus.state().mode, __wus.G.cred, __wus.G.proof.has('checks'), __wus.state().phase]")
+    print("keep going:", shown, kept)
+    if not (shown and kept[:3] == ["play", 3, True] and kept[3] == "fleecing"): fails.append("keep going")
+    # Restart chapter asks twice, then starts the chapter over
+    page.keyboard.press("Escape"); page.wait_for_timeout(200)
+    page.click("#btn-pause-restart"); page.wait_for_timeout(150)
+    armed = page.inner_text("#btn-pause-restart"); still = page.is_visible("#scr-pause") and page.evaluate("__wus.G.proof.size") == 1
+    page.click("#btn-pause-restart"); page.wait_for_timeout(500)
+    after = page.evaluate("[__wus.state().mode, __wus.state().modal, __wus.G.proof.size, __wus.G.cred]")
+    print("restart:", armed, still, after, "pause hidden", not page.is_visible("#scr-pause"))
+    if not (armed == "Really restart?" and still and after[0] == "play" and after[2] == 0 and after[3] == 3 and not page.is_visible("#scr-pause")): fails.append("restart chapter")
+    # the label resets when the pause menu opens again
+    page.keyboard.press("Escape"); page.wait_for_timeout(200)
+    if page.inner_text("#btn-pause-restart") != "Restart chapter": fails.append("restart label resets")
+    page.keyboard.press("Escape"); page.wait_for_timeout(200)
     page.close()
     ph = b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=3, has_touch=True, is_mobile=True)
     ph.on("pageerror", lambda e: errors.append(str(e)))
@@ -80,3 +103,5 @@ with sync_playwright() as p:
     ph.screenshot(path=str(ROOT / "shots/feel-phone-dialog.png"))
     b.close()
 print("errors:", errors or "none")
+print("failed:", fails or "none")
+sys.exit(1 if errors or fails else 0)

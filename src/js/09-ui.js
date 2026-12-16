@@ -4,7 +4,7 @@ const ui = {};
   't-talk', 't-specs', 't-baa', 't-graze', 'banner', 'banner-title', 'banner-sub', 'toasts', 'rhythm', 'rhythm-fill', 'rhythm-hint',
   'dialog', 'dlg-portrait', 'dlg-name', 'dlg-text', 'dlg-sr', 'dlg-choices', 'doc', 'doc-title', 'doc-body', 'doc-ok',
   'scr-title', 'scr-how', 'scr-pause', 'scr-end', 'btn-play', 'btn-how', 'btn-how-play', 'btn-how-back', 'btn-resume', 'btn-pause-menu',
-  'btn-again', 'btn-menu', 'btn-chapters', 'btn-end-next', 'scr-chapters', 'chapter-list', 'btn-chapters-back', 'woke-long', 'woke-short', 'end-kicker', 'end-title', 'end-text', 'end-post', 'end-stats', 'end-ach', 'ach-head', 'title-foot', 'how-controls', 'pause-controls',
+  'btn-again', 'btn-menu', 'btn-pause-restart', 'btn-continue', 'proof-label', 'btn-chapters', 'btn-end-next', 'scr-chapters', 'chapter-list', 'btn-chapters-back', 'woke-long', 'woke-short', 'end-kicker', 'end-title', 'end-text', 'end-post', 'end-stats', 'end-ach', 'ach-head', 'title-foot', 'how-controls', 'pause-controls',
 ].forEach((id) => { ui[id.replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = document.getElementById(id); });
 
 const ICON = {
@@ -29,7 +29,9 @@ function syncHUD(force) {
   const meter = G.ch === 3 ? 'Eyewitnesses' : G.ch === 2 ? 'Pig-O-Meter' : 'Woke-O-Meter';
   ui.wokeLong.textContent = meter; ui.wokeShort.textContent = G.ch === 3 ? 'Seen' : G.ch === 2 ? 'Pigs' : 'Woke';
   ui.pipWoke.innerHTML = pips(WOKE_GOAL, w, 'sheep'); ui.pipWoke.setAttribute('aria-label', meter + ' ' + w + ' of ' + WOKE_GOAL);
-  ui.pipProof.innerHTML = pips(PROOF_COUNT, G.proof.size, 'doc'); ui.pipProof.setAttribute('aria-label', 'Proof ' + G.proof.size + ' of ' + PROOF_COUNT);
+  const pl = G.ch === 3 ? 'Windows' : 'Proof';
+  ui.proofLabel.textContent = pl;
+  ui.pipProof.innerHTML = pips(PROOF_COUNT, G.proof.size, 'doc'); ui.pipProof.setAttribute('aria-label', pl + ' ' + G.proof.size + ' of ' + PROOF_COUNT);
   if (prevCred > G.cred) { ui.pipCred.classList.remove('hit'); void ui.pipCred.offsetWidth; ui.pipCred.classList.add('hit'); }
 }
 function measureHud() { if (!ui.hud.hidden) app.style.setProperty('--hud-h', ui.hudTop.offsetHeight + 'px'); }
@@ -202,7 +204,8 @@ window.addEventListener('keydown', (e) => {
   const k = keyName(e);
   if (G.mode === 'play' && !G.modal && (k === ' ' || k.indexOf('arrow') === 0)) e.preventDefault();
   if (G.modal === 'dialog') {
-    if (dlgTyping && (k === ' ' || k === 'enter')) { e.preventDefault(); finishTyping(); return; }
+    if (dlgTyping && (k === ' ' || k === 'enter' || ((k === 'e' || /^[1-6]$/.test(k)) && !e.repeat))) { e.preventDefault(); finishTyping(); return; } // any dialog key first finishes the line
+    if (k === 'e' && !e.repeat && !ui.dlgChoices.hidden) { const bs = ui.dlgChoices.querySelectorAll('button'); if (bs.length === 1) { e.preventDefault(); bs[0].click(); } return; }
     if (/^[1-6]$/.test(k) && !ui.dlgChoices.hidden) { const b = ui.dlgChoices.querySelectorAll('button')[+k - 1]; if (b) { e.preventDefault(); b.click(); } return; }
     if (k === 'escape' && dlgLeave && !ui.dlgChoices.hidden) { dlgLeave.click(); return; }
   }
@@ -277,7 +280,7 @@ function setPause(on) {
   if (G.mode !== 'play') return;
   if (on) {
     if (G.modal) return;
-    G.modal = 'pause'; fillControls(ui.pauseControls); ui.scrPause.hidden = false;
+    G.modal = 'pause'; fillControls(ui.pauseControls); ui.scrPause.hidden = false; armRestart(false);
     keys.clear(); touchState.graze = false; ui.tGraze.classList.remove('on');
     ui.btnResume.focus({ preventScroll: true });
   } else {
@@ -396,7 +399,7 @@ const POSTCREDITS = {
 let postTimer = 0;
 function endGame(kind) {
   if (G.lick) clearLick();
-  G.mode = 'ending'; G.endKind = kind; G.modal = null;
+  G.mode = 'ending'; G.endKind = kind; G.modal = null; ui.toasts.innerHTML = '';
   for (const el of [ui.hud, ui.touch, ui.rhythm, ui.banner, ui.dialog, ui.doc]) el.hidden = true;
   app.classList.remove('dlg-open');
   const s = store.get(), win = kind === 'win' || kind === 'hogwash' || kind === 'nobody' || kind === 'shepherd', bestKey = G.ch === 3 ? 'best3' : G.ch === 2 ? 'best2' : 'best';
@@ -441,13 +444,32 @@ function endGame(kind) {
     li.append(mark, body); ui.endAch.appendChild(li);
   }
   ui.achHead.textContent = 'Achievements: ' + keys.filter((id) => ever.has(id)).length + ' of ' + keys.length;
-  ui.btnAgain.textContent = win ? 'Play again' : 'Try again';
+  ui.btnAgain.textContent = win ? 'Play again' : 'Start over';
+  ui.btnContinue.hidden = win;
   const next = win ? CHAPTERS.find((c) => c.n === G.ch + 1) : null, goNext = !!(next && next.start && chapterOpen(next));
   ui.btnEndNext.hidden = !goNext;
   if (goNext) { ui.btnEndNext.textContent = 'Play Chapter ' + next.n + ': ' + next.name; ui.btnEndNext.dataset.ch = next.n; }
-  ui.btnAgain.classList.toggle('quiet', goNext);
+  ui.btnAgain.classList.toggle('quiet', goNext || !win);
   ui.scrEnd.hidden = false;
-  (goNext ? ui.btnEndNext : ui.btnAgain).focus({ preventScroll: true });
+  (goNext ? ui.btnEndNext : win ? ui.btnAgain : ui.btnContinue).focus({ preventScroll: true });
+}
+// After a bad ending the world is still exactly as you left it, so you can pick the run back up:
+// same proof, same friends, a fresh start on Credibility.
+function continueRun() {
+  const p = G.player, spot = G.ch === 1 ? [330, 772] : [640, 944];
+  clearTimeout(postTimer);
+  G.mode = 'play'; G.endKind = null; G.pendingEnd = null; G.cred = 3; G.modal = null;
+  ui.scrEnd.hidden = true; ui.hud.hidden = false; ui.keys.hidden = touchMode; ui.touch.hidden = !touchMode; ui.toasts.innerHTML = '';
+  p.x = spot[0]; p.y = spot[1]; p.vx = p.vy = 0; p.specsOn = false; p.grazing = false;
+  let i = 0;
+  for (const s of G.sheep) if (s.follow) { s.x = p.x + (i % 2 ? 30 : -30); s.y = p.y + 26 + i * 8; i++; }
+  if (G.flags.retired) { G.flags.retired = false; PEN_GATE.on = false; }
+  for (const w of G.wolves) { w.alert = 0; if (w.role === 'agent' && w.mode !== 'porch') { w.active = false; w.mode = 'home'; } }
+  G.view = 0; G.wipe = null; G.woozy = 0; G.invuln = 3;
+  setUIMode(offMode()); Snd.setMode(offMode());
+  syncHUD(true); setPhase(G.phase); updateCamera(0, true); measureHud();
+  app.focus({ preventScroll: true });
+  toast('Second wind', 'Credibility is back to 3. Everything you found is still yours.');
 }
 function restartChapter(ch, retry) {
   newGame({ ch, retry });
@@ -461,7 +483,16 @@ ui.btnHowPlay.addEventListener('click', () => { Snd.init(); playNext(); });
 ui.btnHowBack.addEventListener('click', () => { ui.scrHow.hidden = true; ui.btnHow.focus({ preventScroll: true }); });
 ui.btnResume.addEventListener('click', () => setPause(false));
 ui.btnPauseMenu.addEventListener('click', () => toTitle());
+// Restart asks twice, so a stray click can't throw away a run
+let restartArmed = false;
+function armRestart(on) { restartArmed = on; ui.btnPauseRestart.textContent = on ? 'Really restart?' : 'Restart chapter'; ui.btnPauseRestart.classList.toggle('ch2-btn', on); }
+ui.btnPauseRestart.addEventListener('click', () => {
+  if (!restartArmed) { armRestart(true); return; }
+  armRestart(false);
+  restartChapter(G.ch, G.ch === 1 && G.glasses.taken); // past the glasses, Chapter 1 restarts by the fence
+});
 ui.btnAgain.addEventListener('click', () => restartChapter(G.ch, G.endKind === 'counted'));
+ui.btnContinue.addEventListener('click', () => { Snd.init(); continueRun(); });
 ui.btnEndNext.addEventListener('click', () => { Snd.init(); playChapter(+ui.btnEndNext.dataset.ch); });
 ui.btnChapters.addEventListener('click', () => { Snd.init(); openChapters(); });
 ui.btnChaptersBack.addEventListener('click', closeChapters);

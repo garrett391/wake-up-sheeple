@@ -52,6 +52,8 @@ PAGES_HEAD = (
     'and wake the flock. Then find out who pulls the strings.">\n'
     '<meta name="theme-color" content="#FF5FA2">\n'
     '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%s">\n'
+    '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n'
+    '<link rel="manifest" href="manifest.webmanifest">\n'
     '<meta property="og:type" content="website">\n'
     '<meta property="og:title" content="Wake Up Sheeple">\n'
     '<meta property="og:description" content="Put on the glasses, dodge the wolf shepherds, and wake the flock. '

@@ -59,6 +59,8 @@ src/page.html     markup, styles and HUD; the scripts are inlined at /*GAME_JS*/
 src/js/*.js       the game, concatenated in filename order
 src/fonts/        embedded fonts (Latin subset) and their licenses
 src/icon.svg      favicon
+src/icon-app.svg  home-screen icon, rendered to icons/ by test/icons.py
+manifest.webmanifest  name and icons for home-screen shortcuts
 press/            share image, cover and screenshots
 test/             Playwright play-tests and audio checks
 CLAUDE.md         working notes for continuing development with Claude

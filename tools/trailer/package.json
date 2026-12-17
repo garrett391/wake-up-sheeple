@@ -1,0 +1,9 @@
+{
+  "name": "wake-up-sheeple-trailer",
+  "private": true,
+  "type": "module",
+  "description": "Records and cuts the Wake Up Sheeple trailer from the game itself.",
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

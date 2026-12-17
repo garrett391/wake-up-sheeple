@@ -95,6 +95,8 @@ Run `python3 build.py` first. Each script prints its checks and any console erro
 - `feel.py`: grazing hides you, keyboard talk and choices, pause, Main menu from pause, retry. `sizes.py`: title and How to play screenshots at several screen sizes. `bench.py`: frame times.
 - `audio_check.py`, `bleat_render.js`, `bleat_analyze.py`: offline renders of the synthesized sounds.
 
+The trailer (Chroma Awards video) is made by `tools/trailer/` (Node and puppeteer-core with Edge; see its README). It films real play on a virtual clock, renders the game's own Web Audio offline in sync with the frames, plays the jingle as the music bed with its mood switching at the cut, and cuts on the jingle's steps. Re-run it after visible changes to the shots it uses.
+
 Debug API with `?debug`: `window.__wus` exposes `state, tp, skipReveal, give, talk, choose, choices, beat, catchMe, setCred, bench, portal, interact, use, region, wolf, sheep, wear, ch2, convince, crow, retireMe, protest, chew, pig, talkDog, setZoom, church, setChurch, face, studio, setStudio, lick, dropLick, kick, ch3, follow, see, march, farmer, door, end` (`end(kind)` jumps to an ending screen).
 
 Timing note: in headless runs, canvas work is flushed lazily, so per-call timings in `bench.py` can look slower than real frames. Use requestAnimationFrame frame deltas instead; the real median is about 16.7 ms in both chapters.

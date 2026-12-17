@@ -6,6 +6,8 @@ A satirical stealth-persuasion game for the browser. You're a sheep who finds a 
 
 **Play it:** https://garrett391.github.io/wake-up-sheeple/
 
+**Trailer** (Chroma Awards submission video, Game Division): https://youtu.be/4ofQctqmWEk
+
 Three chapters of about 10 minutes each, on desktop or phone. Each chapter has its own ending, plus a bad one if nobody believes you (and a way to keep going if that happens).
 
 - **Chapter 1: Greener Pastures.** Sneak around the ranch, Sunny Acres, the North and South Pasture, the chapel, and the Bleat, Bellwether's TV studio, where the cameras catch anything that moves while ON AIR. Find the proof each sheep cares about, wake 4 of them, and lead the stampede with a Big Baa. Watch out for Granny's free sugar licks: kick them over before your friends eat one and fall back asleep.

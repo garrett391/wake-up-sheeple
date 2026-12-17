@@ -47,6 +47,7 @@ Nobody wakes up because you yell "WOLF!" Ask each sheep what's bothering them, t
 
 | File | Size | Use |
 | --- | --- | --- |
+| `thumbnail-16x9.jpg` | 1920×1080 | Contest thumbnail: the title screen, the wolf in the glasses |
 | `og.jpg` | 1200×630 | Thumbnail, link previews, social posts |
 | `cover.png` | 1260×1000 | itch.io cover (its 630×500 ratio) |
 | `shot-1-meadow.jpg` | 1920×1080 | Chapter 1, glasses off |
@@ -72,5 +73,5 @@ Nobody wakes up because you yell "WOLF!" Ask each sheep what's bothering them, t
 - [ ] Pick one category. Open Format fits a stealth game best; Interactive Narrative is the alternative, since persuasion through dialogue is the core loop.
 - [ ] Confirm the play-time rule. A full run of all three chapters is about 30 minutes; Chapter 1 alone is about 10. Time a fresh playthrough yourself.
 - [ ] List the AI tools you used, as the form asks (for example, Claude for the code, the drawing code, the sound synthesis and the writing). Only list what you actually used.
-- [ ] Record a gameplay video if the form asks for one. A good 60 to 90 seconds: the title peek, putting the glasses on, grazing under a wolf's cone, waking Barbara, the Big Baa and the stampede.
+- [x] Trailer: https://youtu.be/4ofQctqmWEk (40 s, made by `tools/trailer/`).
 - [ ] Open the play link in a private window on desktop and on a phone, and play the first two minutes.
